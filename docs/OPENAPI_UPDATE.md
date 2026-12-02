@@ -389,6 +389,35 @@ pin makes the rollback response's `headSnapshot` nullable.
   required in the wire models. Accept explicit `null` before the first snapshot
   and preserve it in the facade. Convert published timestamps to `Date`.
 
+## Updating substring filters and nested field configs
+
+The public spec of backend revision `5a95f52378b18108e81f95829d7d36ec7694af00`
+adds the `substringIndex` setting on text fields, the `SubstringFilter` clause
+body, the `NestedIndexConfig` schema for `objectIndexConfigs` children, and a
+`nextPageToken` description for document lists that end a page early. No path
+changed.
+
+- `IndexConfigsText.substringIndex` is `boolean | null`. Both Zod schemas list
+  it, because the text variant is not strict and an unlisted key would be
+  stripped: a read would drop it, and a schema update built from that read would
+  send a changed field that the server rejects. Outbound sends the value as
+  supplied without a default; inbound normalizes null to undefined. The server
+  owns the remaining rules: text fields only, creation time only, and at least
+  one index on a new text field (`analyzers: []` requires `substringIndex:
+  true`). Do not reject `[]` locally; stored fields with an empty list stay
+  valid and must round-trip.
+- Queries and filters stay free-form, so a `substring` clause needs no wire
+  change and no exported type. The value length, the unpaired surrogate check,
+  the field's index, and the term and verification budgets stay server
+  validations that surface as `BadRequestError`. The clause never scores, so
+  `hasRerankScoringQuery` keeps ignoring it, as the server does.
+- `listPages` and `listAll` already continue while `nextPageToken` is present;
+  keep them independent of the page's document count.
+- `NestedIndexConfig` only states settings the server rejects for vector and
+  object children. `objectIndexConfigs` stays a free-form record sent
+  unchanged; typing children as `IndexConfigsUnion` would strip or reject
+  unlisted keys at every depth.
+
 ## CI
 
 - **CI**: `.github/workflows/ci.yaml` runs lint, typecheck, build, and tests on Node 24.

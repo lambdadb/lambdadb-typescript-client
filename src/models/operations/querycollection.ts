@@ -27,6 +27,7 @@ export type QueryCollectionRequestBody = {
   /**
    * Query object. BayesianQuery provides an optional typed top-level hybrid query.
    * For native embedding vector fields, use knn.queryText or ordered knn.queryInputs parts ({ type: "text" | "image", value }); knn.queryVector skips inference. For caller-provided vector fields, use knn.queryVector. Each KNN query requires exactly one non-null queryText, queryInputs or queryVector.
+   * A `substring` clause, `{ substring: { field, value, ignoreCase } }`, matches documents whose text field (created with `substringIndex: true`) contains `value` exactly; it is accepted in any clause position and never contributes to the score.
    */
   query?: { [k: string]: any } | undefined;
   facets?: Record<string, FacetRequest> | undefined;

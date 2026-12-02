@@ -12,7 +12,7 @@ type DeleteDocsRequestFields = {
    */
   ids?: Array<string> | undefined;
   /**
-   * Query filter.
+   * Query filter: queryString, substring, or a bool of them.
    */
   filter?: { [k: string]: any } | undefined;
   partitionFilter?: models.PartitionFilter | undefined;

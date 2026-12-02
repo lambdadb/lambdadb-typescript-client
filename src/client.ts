@@ -703,10 +703,11 @@ export class CollectionDocs {
    * Use this to process large result sets without loading everything into memory.
    *
    * Note: The API limits response size by payload, not by document count. The number of docs per page
-   * may be less than the requested `size` and can vary from page to page. A page token is a position in
-   * the requested order, not a snapshot: each page reads the data currently visible to the ref, and a
-   * changed request condition returns HTTP 400. For a stable export, use the same Tag created with
-   * `asOf` on each page.
+   * may be less than the requested `size` and can vary from page to page. With a `substring` filter, a page
+   * may also be empty while `nextPageToken` is present; iteration continues until the token is absent.
+   * A page token is a position in the requested order, not a snapshot: each page reads the data currently
+   * visible to the ref, and a changed request condition returns HTTP 400. For a stable export, use the
+   * same Tag created with `asOf` on each page.
    *
    * @example
    * for await (const page of collection.docs.listPages({ size: 50 })) {

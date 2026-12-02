@@ -21,7 +21,13 @@ export type FieldDescription = string | null;
 export type IndexConfigsObject = {
   type: "object";
   description?: FieldDescription | undefined;
-  /** Nested field configurations; each child may carry its own description. */
+  /**
+   * Nested field configurations, keyed by field name; may be empty. Each child
+   * takes the settings of its own type, as a top-level field does, including a
+   * description, and is sent unchanged. The server returns HTTP 400 for
+   * `analyzers` on a vector or object child and for `objectIndexConfigs` on a
+   * vector child.
+   */
   objectIndexConfigs: { [k: string]: any };
 };
 
@@ -207,8 +213,18 @@ export type IndexConfigsText = {
    * Text analyzers applied independently; language detection is not automatic.
    * Omit to use the server default ["standard"]. Empty arrays do not use it.
    * Use lowercase names and avoid duplicates; array values are sent unchanged.
+   * A new text field needs at least one index: the server rejects `[]` with
+   * HTTP 400 unless `substringIndex` is true, which makes the field filter-only.
    */
   analyzers?: Array<Analyzer> | undefined;
+  /**
+   * Builds an exact substring index so that `substring` filter clauses can
+   * name this field. It can be enabled only when the collection is created:
+   * the server returns HTTP 400 for a change on an existing field and for a
+   * new field that sets it in an update. `false` and `null` mean the same as
+   * omitting it; the value is sent as supplied.
+   */
+  substringIndex?: boolean | null | undefined;
 };
 
 export type IndexConfigsUnion =
@@ -585,12 +601,14 @@ export const IndexConfigsText$inboundSchema: z.ZodType<
   type: z.literal("text"),
   description: fieldDescriptionInboundSchema,
   analyzers: nullToUndefined(z.array(Analyzer$inboundSchema).optional()),
+  substringIndex: nullToUndefined(z.boolean().optional()),
 });
 /** @internal */
 export type IndexConfigsText$Outbound = {
   type: "text";
   description?: FieldDescription | undefined;
   analyzers?: Array<string> | undefined;
+  substringIndex?: boolean | null | undefined;
 };
 
 /** @internal */
@@ -602,6 +620,7 @@ export const IndexConfigsText$outboundSchema: z.ZodType<
   type: z.literal("text"),
   description: fieldDescriptionOutboundSchema,
   analyzers: z.array(Analyzer$outboundSchema).optional(),
+  substringIndex: z.boolean().nullable().optional(),
 });
 
 export function indexConfigsTextToJSON(
