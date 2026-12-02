@@ -12,7 +12,8 @@ const create: CreateCollectionInput = {
     meta: { type: "object", objectIndexConfigs: { note: { type: "text", substringIndex: true } } },
   },
 };
-const read: boolean | null | undefined = (create.indexConfigs["body"] as IndexConfigsText).substringIndex;
+const body = create.indexConfigs["body"];
+const read: boolean | null | undefined = body?.type === "text" ? body.substringIndex : undefined;
 // @ts-expect-error substringIndex is a boolean.
 const numeric: IndexConfigsText = { type: "text", substringIndex: 1 };
 // @ts-expect-error Only text fields take substringIndex.

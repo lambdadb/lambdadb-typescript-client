@@ -62,6 +62,10 @@ export type ListDocsInput = Pick<
   ListDocsExtendedRequestBody,
   "size" | "pageToken" | "includeVectors" | "sort"
 > & {
+  /**
+   * Filter applied before pagination: queryString, substring, or a bool of them.
+   * With a substring clause, a page can end early (see `ListDocsResponse.nextPageToken`).
+   */
   filter?: Record<string, unknown> | null | undefined;
   partitionFilter?: import("../models/index.js").PartitionFilter | undefined;
   fields?: import("../models/index.js").FieldsSelectorUnion | undefined;

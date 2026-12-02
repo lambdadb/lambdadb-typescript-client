@@ -34,7 +34,7 @@ analyzers does not enable automatic language detection.
 [Substring filters](../../README.md#substring-filters). It is allowed on text
 fields only, at the top level or inside an object field, and can be enabled
 only when the collection is created. The server returns HTTP 400 when an update
-adds a new field with it or changes it on an existing field. `false` and `null`
+adds a new field with `substringIndex: true` or changes it on an existing field. `false` and `null`
 mean the same as omitting it, and the SDK sends the value as supplied.
 
 A new text field needs at least one index. `analyzers: []` with

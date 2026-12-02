@@ -221,8 +221,8 @@ export type IndexConfigsText = {
    * Builds an exact substring index so that `substring` filter clauses can
    * name this field. It can be enabled only when the collection is created:
    * the server returns HTTP 400 for a change on an existing field and for a
-   * new field that sets it in an update. `false` and `null` mean the same as
-   * omitting it; the value is sent as supplied.
+   * new field that sets it to true in an update. `false` and `null` mean the
+   * same as omitting it; the value is sent as supplied.
    */
   substringIndex?: boolean | null | undefined;
 };

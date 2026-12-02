@@ -96,7 +96,8 @@ The test requires `LAMBDADB_BASE_URL`, `LAMBDADB_PROJECT_NAME`, and
 Collection, verifies all 49 analyzer names through create/get/getSafe, writes a
 sample for the original 16 analyzers, and checks positive and negative searches
 with both query syntax settings. It also checks Chinese/CJK matching differences, the server
-`standard` default, empty arrays, order preservation, and HTTP 400 rejection of
+`standard` default, an empty analyzer list on a field with `substringIndex: true`
+(the server rejects a new text field with no index), order preservation, and HTTP 400 rejection of
 duplicate analyzer settings in a Collection update. Cleanup
 verifies Collection absence with a 404, including after validation failures.
 The metadata checks allow the server's automatically added reserved `id` field.
@@ -401,11 +402,13 @@ changed.
   it, because the text variant is not strict and an unlisted key would be
   stripped: a read would drop it, and a schema update built from that read would
   send a changed field that the server rejects. Outbound sends the value as
-  supplied without a default; inbound normalizes null to undefined. The server
-  owns the remaining rules: text fields only, creation time only, and at least
-  one index on a new text field (`analyzers: []` requires `substringIndex:
-  true`). Do not reject `[]` locally; stored fields with an empty list stay
-  valid and must round-trip.
+  supplied without a default; inbound normalizes null to undefined. TypeScript
+  rejects the key on other field types. At run time the non-strict variants
+  strip it, the strict vector variants fail locally, and nested children reach
+  the server, which returns HTTP 400. The server also owns the creation-time
+  rule and the rule that a new text field needs at least one index
+  (`analyzers: []` requires `substringIndex: true`). Do not reject `[]`
+  locally; stored fields with an empty list stay valid and must round-trip.
 - Queries and filters stay free-form, so a `substring` clause needs no wire
   change and no exported type. The value length, the unpaired surrogate check,
   the field's index, and the term and verification budgets stay server

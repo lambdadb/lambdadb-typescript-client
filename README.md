@@ -319,6 +319,7 @@ await client.createCollection({
   indexConfigs: {
     body: { type: "text", analyzers: ["english"], substringIndex: true },
     sku: { type: "text", analyzers: [], substringIndex: true },
+    status: { type: "keyword" },
   },
 });
 
@@ -344,7 +345,8 @@ returns `BadRequestError` (HTTP `400`) without partial results; add more
 selective filters or use a longer value. A document list ends the page early
 instead of failing when document verification reaches the server's limit, so a
 page can hold fewer than `size` documents, or none, while `nextPageToken` is
-present.
+present. A list still returns HTTP 400 for the index-term limit and for
+verifying a pending delete that used a substring filter.
 `listPages()` and `listAll()` follow the token until it is absent.
 
 ### Pagination

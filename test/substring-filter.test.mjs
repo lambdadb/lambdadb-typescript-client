@@ -85,19 +85,36 @@ test("substringIndex reads keep true and false and normalize null to undefined",
   assert.equal(fromNull.substringIndex, undefined);
 });
 
-test("collection reads return substringIndex so a schema update sends it back unchanged", async () => {
-  const { calls, client } = createClient((call) => jsonResponse({ collection: collectionFixture(STORED) }));
+test("Branch and Collection reads return substringIndex so a schema update sends it back unchanged", async () => {
+  const branch = {
+    name: "main",
+    parentBranch: null,
+    headSnapshot: null,
+    parentSnapshot: null,
+    numDocs: 0,
+    dataUpdatedAt: null,
+    indexConfigs: STORED,
+    createdAt: 1,
+  };
+  const { calls, client } = createClient((call) => call.path.includes("/branches/")
+    ? jsonResponse({ branch })
+    : jsonResponse({ collection: collectionFixture(STORED) }));
   const collection = client.collection("tickets");
+  const added = { author: { type: "keyword" } };
 
-  const { collection: current } = await collection.get(NO_RETRIES);
+  const { branch: current } = await collection.branches.get("main", NO_RETRIES);
   assert.deepEqual(current.indexConfigs, STORED);
-  await collection.update({ indexConfigs: { ...current.indexConfigs, author: { type: "keyword" } } }, NO_RETRIES);
+  await collection.branches.update("main", { indexConfigs: { ...current.indexConfigs, ...added } }, NO_RETRIES);
+  const { collection: stored } = await collection.get(NO_RETRIES);
+  assert.deepEqual(stored.indexConfigs, STORED);
+  await collection.update({ indexConfigs: { ...stored.indexConfigs, ...added } }, NO_RETRIES);
 
-  assert.equal(calls[1].method, "PATCH");
-  assert.deepEqual(JSON.parse(calls[1].body).indexConfigs, { ...STORED, author: { type: "keyword" } });
+  assert.deepEqual(calls.map((call) => call.method), ["GET", "PATCH", "GET", "PATCH"]);
+  assert.deepEqual(JSON.parse(calls[1].body).indexConfigs, { ...STORED, ...added });
+  assert.deepEqual(JSON.parse(calls[3].body).indexConfigs, { ...STORED, ...added });
 });
 
-test("nested field configs pass through unchanged and the server rejects settings their type does not take", async () => {
+test("nested field configs pass through unchanged and a server 400 surfaces as BadRequestError", async () => {
   const indexConfigs = {
     meta: {
       type: "object",
