@@ -213,7 +213,7 @@ const page = await collection.tags.listPage({ size: 50 });
 See [Data Versioning](docs/data-versioning.md) for lifecycle methods, safe
 errors, point-in-time Branch sources, signed bulk uploads, and transfer-client
 configuration. The Data Versioning contract is pinned at lambdadb/docs commit
-[`9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8`](https://github.com/lambdadb/docs/blob/9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8/reference/api/openapi.json) (API 1.3.0). Use
+[`a94d851ce9842551dc82a875ad662137b0069884`](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi.json) (API 1.3.0). Use
 `branches.rollback(name, { tag })` to restore a Branch from a Tag. When the Tag
 has no published snapshot yet, the response's `headSnapshot` is `null` and the
 Branch inherits the Tag's captured writes. Tags created before their first

@@ -64,10 +64,10 @@ import type { Result } from "./types/fp.js";
 /**
  * Exact public contract revision implemented by this SDK: the lambdadb/docs
  * commit of `reference/api/openapi.json` (SHA-256
- * 269590b8addc8e25785c222938b84e737a9f9dee0a5e8b45c0dde4779bde1b6d).
+ * 1b7956ef580757a5d1a69e8d8dcd5cbfb756524814449811062c8fa9b714e469).
  */
 export const DATA_VERSIONING_CONTRACT_REVISION =
-  "9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8" as const;
+  "a94d851ce9842551dc82a875ad662137b0069884" as const;
 
 const refNamePattern = /^[a-zA-Z0-9_-]{3,52}$/;
 const refNameSchema = z.string().regex(refNamePattern);
