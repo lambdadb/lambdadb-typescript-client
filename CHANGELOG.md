@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.16.0 - 2026-12-02
 
 Aligned with the public OpenAPI contract (API 1.3.0) at docs commit
 [`a94d851ce9842551dc82a875ad662137b0069884`](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi.json)
 (SHA-256 `1b7956ef580757a5d1a69e8d8dcd5cbfb756524814449811062c8fa9b714e469`), synced from
 LambdaDB server commit `5a95f52378b18108e81f95829d7d36ec7694af00`.
+All changes below are from [#85](https://github.com/lambdadb/lambdadb-typescript-client/pull/85).
 
 - Add `substringIndex?: boolean | null` to `IndexConfigsText`. Collection
   create sends it as supplied, and Collection, Branch, Tag, and Alias reads
