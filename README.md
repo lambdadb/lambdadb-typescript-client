@@ -213,7 +213,7 @@ const page = await collection.tags.listPage({ size: 50 });
 See [Data Versioning](docs/data-versioning.md) for lifecycle methods, safe
 errors, point-in-time Branch sources, signed bulk uploads, and transfer-client
 configuration. The Data Versioning contract is pinned at lambdadb/docs commit
-[`9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8`](https://github.com/lambdadb/docs/blob/9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8/reference/api/openapi.json) (API 1.3.0). Use
+[`a94d851ce9842551dc82a875ad662137b0069884`](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi.json) (API 1.3.0). Use
 `branches.rollback(name, { tag })` to restore a Branch from a Tag. When the Tag
 has no published snapshot yet, the response's `headSnapshot` is `null` and the
 Branch inherits the Tag's captured writes. Tags created before their first
@@ -306,9 +306,52 @@ indexes. Existing data must be reinserted into a new Collection; old Tags and
 partial index updates do not migrate the format. See [keyword facets](docs/keyword-facets.md)
 for supported queries, limits, and validation evidence.
 
+### Substring filters
+
+A `substring` clause matches documents whose text field contains a literal
+value exactly, including spaces, punctuation, and line breaks. The field needs
+`substringIndex: true`, which can be set only when the collection is created;
+`analyzers: []` with it indexes the field for substring filters alone.
+
+```typescript
+await client.createCollection({
+  collectionName: "tickets",
+  indexConfigs: {
+    body: { type: "text", analyzers: ["english"], substringIndex: true },
+    sku: { type: "text", analyzers: [], substringIndex: true },
+    status: { type: "keyword" },
+  },
+});
+
+const tickets = client.collection("tickets");
+const refund = { substring: { field: "body", value: "refund", ignoreCase: true } };
+const result = await tickets.query({
+  query: { bool: [{ queryString: { query: "status:open" }, occur: "must" }, { ...refund, occur: "filter" }] },
+});
+for await (const page of tickets.docs.listPages({ filter: refund })) {
+  console.log(page.docs.length);
+}
+```
+
+The clause is accepted in any query or filter position, including `bool`
+clauses, `knn` filters, fusion subqueries, queries with facets, document list
+filters, and filter deletes, and it never contributes to the score. `value` is a
+nonempty string of at most 8192 UTF-8 bytes. `ignoreCase: true` compares both
+sides after Unicode 16.0.0 simple case folding, without normalization; omitted
+or `null` compares code points as they are. Nested fields use a dotted path.
+
+A read that would expand too many index terms or verify too many documents
+returns `BadRequestError` (HTTP `400`) without partial results; add more
+selective filters or use a longer value. A document list ends the page early
+instead of failing when document verification reaches the server's limit, so a
+page can hold fewer than `size` documents, or none, while `nextPageToken` is
+present. A list still returns HTTP 400 for the index-term limit and for
+verifying a pending delete that used a substring filter.
+`listPages()` and `listAll()` follow the token until it is absent.
+
 ### Pagination
 
-**Documents:** Use `listPages()` to iterate over all pages without loading everything into memory, or `listAll()` to fetch all docs into a single list. Each page is one API response; the API limits response size by **payload**, not by document count, so the number of docs per page may be less than the requested `size` and can vary from page to page. The methods `list()`, `query()`, and `fetch()` automatically resolve documents from the presigned URL when the API returns them via `docsUrl` (`isDocsInline: false`), so you always receive `docs` in the response.
+**Documents:** Use `listPages()` to iterate over all pages without loading everything into memory, or `listAll()` to fetch all docs into a single list. Each page is one API response; the API limits response size by **payload**, not by document count, so the number of docs per page may be less than the requested `size` and can vary from page to page. With a [substring filter](#substring-filters), a page can also be empty while `nextPageToken` is present. The methods `list()`, `query()`, and `fetch()` automatically resolve documents from the presigned URL when the API returns them via `docsUrl` (`isDocsInline: false`), so you always receive `docs` in the response.
 
 Documents are listed in ascending document ID order unless `sort` orders them
 by up to four keyword, long, double, or datetime fields, for example

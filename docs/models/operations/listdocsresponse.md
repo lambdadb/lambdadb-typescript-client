@@ -24,6 +24,6 @@ let value: ListDocsResponse = {
 | ----------------------- | -------------------------------------------------------------------- | ----------------------- | -------------------------------------------- |
 | `total`                 | *number*                                                             | :heavy_check_mark:      | Total number of documents.                   |
 | `docs`                  | [operations.ListDocsDoc](./listdocsdoc.md)[]                         | :heavy_check_mark:      | A list of documents.                         |
-| `nextPageToken`        | *string*                                                             | :heavy_minus_sign:      | Token for the next page of results.          |
+| `nextPageToken`        | *string*                                                             | :heavy_minus_sign:      | Present while more documents may follow. With a `substring` filter, a page can hold fewer than `size` documents, or none, while it is present. Follow it until it is absent. |
 | `isDocsInline`          | *boolean*                                                            | :heavy_check_mark:      | Whether the list of documents is included.   |
 | `docsUrl`               | *string*                                                             | :heavy_minus_sign:      | Download URL for the list of documents.      |

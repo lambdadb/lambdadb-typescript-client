@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+Aligned with the public OpenAPI contract (API 1.3.0) at docs commit
+[`a94d851ce9842551dc82a875ad662137b0069884`](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi.json)
+(SHA-256 `1b7956ef580757a5d1a69e8d8dcd5cbfb756524814449811062c8fa9b714e469`), synced from
+LambdaDB server commit `5a95f52378b18108e81f95829d7d36ec7694af00`.
+
+- Add `substringIndex?: boolean | null` to `IndexConfigsText`. Collection
+  create sends it as supplied, and Collection, Branch, Tag, and Alias reads
+  return it, so a schema update built from a read keeps it. Previously the SDK
+  dropped the key in both directions. `analyzers: []` with `substringIndex:
+  true` indexes a text field for substring filters alone.
+- Document the `substring` clause for queries, list filters, and filter
+  deletes. Queries and filters remain free-form objects, so the clause needs no
+  new type. A document list with a substring filter can return a short or empty
+  page while `nextPageToken` is present; `listPages` and `listAll` keep
+  following the token.
+- Document that the server validates nested `objectIndexConfigs` children by
+  the rules of their type and rejects `analyzers` on vector and object fields
+  and `objectIndexConfigs` on vector fields. The SDK still sends nested
+  configurations unchanged.
+
 ## 0.15.1 - 2026-11-27
 
 Uses the [LambdaDB API 1.3.0 contract](https://github.com/lambdadb/docs/blob/9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8/reference/api/openapi.json)

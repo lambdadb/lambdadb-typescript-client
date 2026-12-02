@@ -2,12 +2,12 @@
 
 This SDK implements the public LambdaDB Data Versioning contract in
 `reference/api/openapi.json` of lambdadb/docs, pinned at docs commit
-[`9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8`](https://github.com/lambdadb/docs/blob/9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8/reference/api/openapi.json)
-(SHA-256 `269590b8addc8e25785c222938b84e737a9f9dee0a5e8b45c0dde4779bde1b6d`, API 1.3.0), synced from backend revision
-`16c6e46854b13cebd20c501e541bb030b33ca805`. This revision adds rollback to a Tag before its
-first snapshot, sorted and consistent document listing, and Tag listings that include captured
-writes. See the
-[source record](https://github.com/lambdadb/docs/blob/9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8/reference/api/openapi-source.json)
+[`a94d851ce9842551dc82a875ad662137b0069884`](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi.json)
+(SHA-256 `1b7956ef580757a5d1a69e8d8dcd5cbfb756524814449811062c8fa9b714e469`, API 1.3.0), synced from backend revision
+`5a95f52378b18108e81f95829d7d36ec7694af00`. Docs commit `9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8`
+added rollback to a Tag before its first snapshot, sorted and consistent document listing, and
+Tag listings that include captured writes; this revision adds no Data Versioning operation. See the
+[source record](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi-source.json)
 for production deployment evidence.
 
 Every Collection has a default writable Branch named `main`. Branches, Tags,

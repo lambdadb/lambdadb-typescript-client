@@ -62,7 +62,8 @@ test("live text analyzer creation, metadata, language searches, and cleanup", {
   ]));
   Object.assign(indexConfigs, {
     omitted: { type: "text" },
-    empty: { type: "text", analyzers: [] },
+    // A new text field with no analyzers needs a substring index to be accepted.
+    empty: { type: "text", analyzers: [], substringIndex: true },
     ordered: { type: "text", analyzers: ["cjk", "standard", "chinese"] },
     chineseWord: { type: "text", analyzers: ["chinese"] },
   });

@@ -48,6 +48,12 @@ export type ListDocsResponse = {
    * A list of documents.
    */
   docs: Array<ListDocsDoc>;
+  /**
+   * Present while more documents may follow. With a substring filter, a page
+   * can hold fewer than `size` documents, or none, while this is present: the
+   * server ends the page early when verifying the filter reaches its limit.
+   * Follow the token until it is absent.
+   */
   nextPageToken?: string | undefined;
   /**
    * Whether the list of documents is included.
@@ -116,7 +122,8 @@ export type ListDocsExtendedRequestBody = {
    */
   pageToken?: string | null | undefined;
   /**
-   * Filter applied before pagination.
+   * Filter applied before pagination: queryString, substring, or a bool of them.
+   * With a substring clause, a page can end early (see `ListDocsResponse.nextPageToken`).
    */
   filter?: { [k: string]: any } | null | undefined;
   partitionFilter?: models.PartitionFilter | undefined;
