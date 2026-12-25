@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-Implements the public spec of LambdaDB server commit
-`328491388618b8635c2abe5f2dadba67ecf45cbe`.
+Aligned with the public OpenAPI contract (API 1.3.0) at docs commit
+[`0feec1bab1c86c4a895f08bc92748a3053d91937`](https://github.com/lambdadb/docs/blob/0feec1bab1c86c4a895f08bc92748a3053d91937/reference/api/openapi.json)
+(SHA-256 `c3eac831b42bd6c82025145322c6cd3d8a3bf203ef5cbd2b5ca5445358fd9790`), synced from
+LambdaDB server commit `328491388618b8635c2abe5f2dadba67ecf45cbe`.
 
 - Add `includeSubqueryScores?: boolean | null` to query requests and
   `subqueryScores?: Array<number | null>` to query results. With `true` on a
