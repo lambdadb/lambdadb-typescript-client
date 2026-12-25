@@ -230,7 +230,11 @@ node --env-file=/absolute/path/to/checkout/.env.local \
 ```
 
 It requires an endpoint with Cohere configured and generates its PNG data URIs
-in the test. It does not exercise HTTPS image retrieval.
+in the test. It does not exercise HTTPS image retrieval. When the server answers
+HTTP 400 `Image embedding is temporarily disabled`, the smoke checks that
+rejection for documents and query inputs, logs `NOT COVERED`, and still runs every
+text, direct-vector, bulk and reranking check. Such a run does not verify image
+embedding.
 
 ### Cohere validation on 2026-10-29
 
