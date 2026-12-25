@@ -422,6 +422,25 @@ changed.
   unchanged; typing children as `IndexConfigsUnion` would strip or reject
   unlisted keys at every depth.
 
+## Updating hybrid subquery scores
+
+The public spec of backend revision `328491388618b8635c2abe5f2dadba67ecf45cbe`
+adds the `includeSubqueryScores` query option and the `subqueryScores` field of
+each query result. No path changed.
+
+- `includeSubqueryScores` is `boolean | null`. The outbound schema is strict, so
+  the option must be listed there; it is sent as supplied without a default, and
+  omitting it leaves the request unchanged. The top-level hybrid query
+  requirement and the finite score check stay server validations that surface
+  as `BadRequestError`.
+- `subqueryScores` must be listed in the inbound document schema, because an
+  unlisted key is stripped. Keep its `null` entries and zeros: `null` means the
+  document is outside that subquery's candidates. Do not apply `nullToUndefined`
+  to the entries. Documents downloaded through `docsUrl` are not parsed by this
+  schema and keep the field as received.
+- The Qdrant compatibility client sends single KNN queries, so it neither
+  requests nor returns subquery scores.
+
 ## CI
 
 - **CI**: `.github/workflows/ci.yaml` runs lint, typecheck, build, and tests on Node 24.

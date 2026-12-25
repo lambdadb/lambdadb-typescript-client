@@ -279,6 +279,43 @@ candidate limits, response fields and eligible fallback behavior. An applied
 `rerank.status` because fallback retains search scores. Omitted/null `rerank`
 keeps existing query behavior.
 
+### Hybrid subquery scores
+
+Set `includeSubqueryScores: true` on a query with a top-level `rrf`, `bayesian`,
+`mm`, or `l2` clause to see how each subquery scored every returned document.
+
+```typescript
+const hybrid = await client.collection("articles").query({
+  size: 3,
+  includeSubqueryScores: true,
+  query: {
+    rrf: [
+      { queryString: { query: "refund policy", defaultField: "body" } },
+      { knn: { field: "bodyEmbedding", queryText: "What is the refund policy?", k: 30 } },
+    ],
+  },
+});
+for (const hit of hybrid.docs) {
+  const [textScore, vectorScore] = hit.subqueryScores ?? [];
+  console.log(hit.score, textScore, vectorScore);
+}
+```
+
+`subqueryScores` is alongside `score`, outside `doc`, with one entry per subquery
+in request order. Each entry is the subquery's score before fusion normalized,
+weighted, or ranked it, so the subquery's own `boost` is not applied. `null`
+means the document is outside the candidates retrieved for that subquery, not
+that it does not match; `0` is a computed score, so compare with `null` instead
+of testing truthiness. Scales differ between subqueries: `knn` scores are from 0
+to 1, while text and sparse vector scores have no fixed upper bound and are not
+comparable between queries.
+
+The option does not change which documents are returned, their order, or their
+other scores. The scores are also present when reranking is applied, skipped, or
+falls back, and in results downloaded through `docsUrl`. Other query types, and a
+subquery score that is not a finite number, fail with `BadRequestError` (HTTP
+`400`).
+
 ### Keyword facets
 
 Count matching documents by indexed keyword values, including arrays and dotted

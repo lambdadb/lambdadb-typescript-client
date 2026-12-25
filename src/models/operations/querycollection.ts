@@ -25,6 +25,10 @@ export type QueryCollectionRequestBody = {
   /** Explicit Bayesian candidate budget without rerank: size <= candidateSize <= 1000. Use rerank.candidateSize with rerank instead. */
   candidateSize?: number | undefined;
   /**
+   * Return `subqueryScores`, the retrieval score of each hybrid subquery, with every document. Requires a top-level hybrid query (rrf, bayesian, mm, or l2); the server rejects true for other queries with HTTP 400. Omitted, null, or false returns no subquery scores. Does not change which documents are returned, their order, or their other scores.
+   */
+  includeSubqueryScores?: boolean | null | undefined;
+  /**
    * Query object. BayesianQuery provides an optional typed top-level hybrid query.
    * For native embedding vector fields, use knn.queryText or ordered knn.queryInputs parts ({ type: "text" | "image", value }); knn.queryVector skips inference. For caller-provided vector fields, use knn.queryVector. Each KNN query requires exactly one non-null queryText, queryInputs or queryVector.
    * A `substring` clause, `{ substring: { field, value, ignoreCase } }`, matches documents whose text field (created with `substringIndex: true`) contains `value` exactly; it is accepted in any clause position and never contributes to the score.
@@ -73,6 +77,11 @@ export type QueryCollectionDoc = {
   score?: number | undefined;
   /** Original retrieval/fusion score, outside doc; present only when rerank is applied. */
   retrievalScore?: number | undefined;
+  /**
+   * Score that each hybrid subquery gave the document before fusion, in request order; present only when includeSubqueryScores is true.
+   * Null means the document is outside the candidates retrieved for that subquery, not that it does not match; zero is a computed score. Scales differ between subqueries.
+   */
+  subqueryScores?: Array<number | null> | undefined;
   doc: { [k: string]: any };
 };
 
@@ -113,6 +122,7 @@ export type QueryCollectionResponse = {
 export type QueryCollectionRequestBody$Outbound = {
   size?: number | undefined;
   candidateSize?: number | undefined;
+  includeSubqueryScores?: boolean | null | undefined;
   query?: { [k: string]: any } | undefined;
   facets?: Record<string, FacetRequest> | undefined;
   /** Optional per-query native reranking. Omitted or null preserves retrieval behavior. */
@@ -133,6 +143,7 @@ export const QueryCollectionRequestBody$outboundSchema: z.ZodType<
 > = z.object({
   size: z.number().int().optional(),
   candidateSize: z.number().int().optional(),
+  includeSubqueryScores: z.boolean().nullable().optional(),
   query: z.record(z.any()).optional(),
   facets: z.record(z.object({
     size: z.number().int().min(1).max(100).nullable().optional(),
@@ -233,6 +244,7 @@ export const QueryCollectionDoc$inboundSchema: z.ZodType<
   collection: z.string(),
   score: nullToUndefined(z.number().optional()),
   retrievalScore: nullToUndefined(z.number().optional()),
+  subqueryScores: nullToUndefined(z.array(z.number().nullable()).optional()),
   doc: z.record(z.any()),
 });
 

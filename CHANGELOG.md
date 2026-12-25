@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+Implements the public spec of LambdaDB server commit
+`328491388618b8635c2abe5f2dadba67ecf45cbe`.
+
+- Add `includeSubqueryScores?: boolean | null` to query requests and
+  `subqueryScores?: Array<number | null>` to query results. With `true` on a
+  top-level hybrid query (`rrf`, `bayesian`, `mm`, or `l2`), every document
+  carries the score of each subquery in request order, including with reranking
+  and in results downloaded through `docsUrl`. `null` means the document is
+  outside that subquery's candidates; `0` is a computed score. Previously the
+  SDK rejected the option and dropped the field from inline results. Requests
+  that omit the option are unchanged.
+
 ## 0.16.0 - 2026-12-02
 
 Aligned with the public OpenAPI contract (API 1.3.0) at docs commit
