@@ -74,6 +74,13 @@ function assertBadRequest(result, label) {
   assert.equal(result.error.statusCode, 400);
 }
 
+// The server can turn image embedding off while text, direct vectors and reranking stay available.
+// Only this exact rejection counts; any other error still fails the test.
+function isImageEmbeddingDisabled(result) {
+  return !result.ok && result.error instanceof BadRequestError && result.error.statusCode === 400
+    && result.error.message.endsWith("Image embedding is temporarily disabled");
+}
+
 async function waitFor(collection, count) {
   const deadline = Date.now() + 90_000;
   while (true) {
@@ -120,10 +127,18 @@ test("live Cohere embeddings, typed query inputs, direct vectors and reranking",
       { id: "image", product: { images: red }, caption: "Plain red square" },
       { id: "direct", product: { description: "Vector supplied by the caller" }, productVector: direct },
     ];
-    await collection.docs.upsert({ docs }, options);
+    let written = await collection.docs.upsertSafe({ docs }, options);
+    const imagesDisabled = isImageEmbeddingDisabled(written);
+    if (imagesDisabled) {
+      console.info("[live] NOT COVERED: image embedding is disabled on this server; checking its rejection instead");
+      docs[0] = { ...docs[0], product: { description: docs[0].product.description } };
+      docs[2] = { ...docs[2], productVector: unit(2) };
+      written = await collection.docs.upsertSafe({ docs }, options);
+    }
+    if (!written.ok) throw written.error;
     const stored = await waitFor(collection, docs.length);
     for (const id of ["mixed", "text", "image"]) {
-      assert.equal(stored[id].productVector?.length, dimensions, `${id} must have a generated vector`);
+      assert.equal(stored[id].productVector?.length, dimensions, `${id} must have a vector`);
     }
     assert.deepEqual(stored.image.product.images, red, "Stored data URI must be unchanged");
     assert.deepEqual(stored.direct.productVector, direct, "Direct vector must be retained");
@@ -132,10 +147,21 @@ test("live Cohere embeddings, typed query inputs, direct vectors and reranking",
     const knn = async (input) => (await collection.query({ size: 4, consistentRead: true,
       query: { knn: { field: "productVector", k: 4, ...input } }, fields: { include: ["id"] } }, options)).docs;
     assert.equal((await knn({ queryText: "how do I restore a database backup" }))[0].doc.id, "text");
-    const mixed = await knn({ queryInputs: [{ type: "text", value: "red jacket" }, { type: "image", value: red }] });
-    assert.ok(["mixed", "image"].includes(mixed[0].doc.id), `Unexpected mixed top hit ${mixed[0].doc.id}`);
-    const imageOnly = await knn({ queryInputs: [{ type: "image", value: red }] });
-    assert.ok(["mixed", "image"].includes(imageOnly[0].doc.id), `Unexpected image top hit ${imageOnly[0].doc.id}`);
+    const textInput = { type: "text", value: "red jacket" };
+    const imageInput = { type: "image", value: red };
+    if (imagesDisabled) {
+      for (const queryInputs of [[textInput, imageInput], [imageInput]]) {
+        const rejected = await collection.querySafe({ consistentRead: true,
+          query: { knn: { field: "productVector", k: 4, queryInputs } } }, options);
+        assert.ok(isImageEmbeddingDisabled(rejected), "Image query inputs must be rejected like image documents");
+      }
+      assert.equal((await knn({ queryInputs: [textInput] }))[0].doc.id, "mixed");
+    } else {
+      const mixed = await knn({ queryInputs: [textInput, imageInput] });
+      assert.ok(["mixed", "image"].includes(mixed[0].doc.id), `Unexpected mixed top hit ${mixed[0].doc.id}`);
+      const imageOnly = await knn({ queryInputs: [imageInput] });
+      assert.ok(["mixed", "image"].includes(imageOnly[0].doc.id), `Unexpected image top hit ${imageOnly[0].doc.id}`);
+    }
     assert.equal((await knn({ queryVector: direct }))[0].doc.id, "direct");
 
     stage = "Cohere reranking";
