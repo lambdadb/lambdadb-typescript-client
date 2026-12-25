@@ -58,6 +58,8 @@ For caller-provided vector fields, use `knn.queryVector`. See the
 Bayesian fusion precedes native reranking. With reranking applied, `score` is
 the final evaluation score and `retrievalScore` preserves the Bayesian score.
 See [native reranking](native-reranking.md) for model and candidate constraints.
+Set `includeSubqueryScores: true` to return the score of each signal before
+fusion; see [Hybrid subquery scores](../README.md#hybrid-subquery-scores).
 
 The candidate budget is distinct from final output `size`. Keeping the candidate
 budget fixed preserves the ranking prefix when only output size changes on

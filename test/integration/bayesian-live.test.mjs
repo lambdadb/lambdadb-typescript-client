@@ -160,13 +160,29 @@ test("live Bayesian fusion, legacy methods, validation and applied native rerank
     }
     console.info("[live] Existing RRF, Min-Max and L2 accepted without changed inputs");
 
+    stage = "subquery scores";
+    let fused;
+    for (const method of ["rrf", "mm", "l2", "bayesian"]) {
+      const response = await collection.query({ ...input, query: { [method]: [lexical, vector] }, includeSubqueryScores: true,
+        candidateSize: method === "bayesian" ? 30 : undefined }, options);
+      fused = new Map(response.docs.map((hit) => [hit.doc.id, hit.subqueryScores]));
+      // Request order; null marks the subquery whose candidates lack the document.
+      const present = Object.fromEntries([...fused].map(([id, values]) => [id, values?.map((value) => value === null ? null : Number.isFinite(value))]));
+      assert.deepEqual(present, { both: [true, true], lexical: [true, null], vector: [null, true] });
+    }
+    assert.ok(baseline.docs.every((hit) => !("subqueryScores" in hit)));
+    const notHybrid = await collection.querySafe({ query: lexical, size: 5, consistentRead: true, includeSubqueryScores: true }, options);
+    assert.equal(notHybrid.ok, false);
+    assert.ok(notHybrid.error instanceof BadRequestError);
+    console.info("[live] Subquery scores returned for every hybrid method; non-hybrid query rejected by the server");
+
     stage = "Bayesian + native reranking";
     const scores = new Map(baseline.docs.map((hit) => [hit.doc.id, hit.score]));
     const rerank = { provider: "typesafe", model: "jev-1.13.0",
       queryText: "How do I restore a previous collection version?", fields: ["body"] };
     // Only transient provider fallbacks are retried; no fallback can masquerade as applied reranking.
     for (const safe of [false, true]) {
-      const request = { ...input, candidateSize: undefined, size: 2, rerank };
+      const request = { ...input, candidateSize: undefined, size: 2, includeSubqueryScores: true, rerank };
       const response = await rerankQuery(async (r) => {
         if (!safe) return collection.query(r, options);
         const result = await collection.querySafe(r, options);
@@ -183,9 +199,10 @@ test("live Bayesian fusion, legacy methods, validation and applied native rerank
       for (const [index, hit] of response.docs.entries()) {
         assert.ok(Number.isFinite(hit.score) && hit.score >= 0 && hit.score <= 1);
         assert.equal(hit.retrievalScore, scores.get(hit.doc.id));
+        assert.deepEqual(hit.subqueryScores, fused.get(hit.doc.id));
         if (index > 0) assert.ok(response.docs[index - 1].score >= hit.score);
       }
-      console.info(`[live] Bayesian + rerank applied, safe=${safe}; candidate/scored=3/3; final size=2; retrieval scores preserved`);
+      console.info(`[live] Bayesian + rerank applied, safe=${safe}; candidate/scored=3/3; final size=2; retrieval and subquery scores preserved`);
     }
     stage = "empty Bayesian + rerank";
     const skipped = await collection.query({ ...input, candidateSize: undefined, query: { bayesian: [emptyLexical, emptyVector] }, rerank }, options);

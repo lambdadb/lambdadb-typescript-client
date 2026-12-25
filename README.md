@@ -213,7 +213,7 @@ const page = await collection.tags.listPage({ size: 50 });
 See [Data Versioning](docs/data-versioning.md) for lifecycle methods, safe
 errors, point-in-time Branch sources, signed bulk uploads, and transfer-client
 configuration. The Data Versioning contract is pinned at lambdadb/docs commit
-[`a94d851ce9842551dc82a875ad662137b0069884`](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi.json) (API 1.3.0). Use
+[`0feec1bab1c86c4a895f08bc92748a3053d91937`](https://github.com/lambdadb/docs/blob/0feec1bab1c86c4a895f08bc92748a3053d91937/reference/api/openapi.json) (API 1.3.0). Use
 `branches.rollback(name, { tag })` to restore a Branch from a Tag. When the Tag
 has no published snapshot yet, the response's `headSnapshot` is `null` and the
 Branch inherits the Tag's captured writes. Tags created before their first
@@ -278,6 +278,43 @@ candidate limits, response fields and eligible fallback behavior. An applied
 `retrievalScore` retains the original search score outside `doc`. Inspect
 `rerank.status` because fallback retains search scores. Omitted/null `rerank`
 keeps existing query behavior.
+
+### Hybrid subquery scores
+
+Set `includeSubqueryScores: true` on a query with a top-level `rrf`, `bayesian`,
+`mm`, or `l2` clause to see how each subquery scored every returned document.
+
+```typescript
+const hybrid = await client.collection("articles").query({
+  size: 3,
+  includeSubqueryScores: true,
+  query: {
+    rrf: [
+      { queryString: { query: "refund policy", defaultField: "body" } },
+      { knn: { field: "bodyEmbedding", queryText: "What is the refund policy?", k: 30 } },
+    ],
+  },
+});
+for (const hit of hybrid.docs) {
+  const [textScore, vectorScore] = hit.subqueryScores ?? [];
+  console.log(hit.score, textScore, vectorScore);
+}
+```
+
+`subqueryScores` is alongside `score`, outside `doc`, with one entry per subquery
+in request order. Each entry is the subquery's score before fusion normalized,
+weighted, or ranked it, so the subquery's own `boost` is not applied. `null`
+means the document is outside the candidates retrieved for that subquery, not
+that it does not match; `0` is a computed score, so compare with `null` instead
+of testing truthiness. Scales differ between subqueries: `knn` scores are from 0
+to 1, while text and sparse vector scores have no fixed upper bound and are not
+comparable between queries.
+
+The option does not change which documents are returned, their order, or their
+other scores. The scores are also present when reranking is applied, skipped, or
+falls back, and in results downloaded through `docsUrl`. Other query types, and a
+subquery score that is not a finite number, fail with `BadRequestError` (HTTP
+`400`).
 
 ### Keyword facets
 

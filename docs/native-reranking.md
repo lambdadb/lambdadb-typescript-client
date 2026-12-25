@@ -209,6 +209,9 @@ Exact ties retain the server's original candidate order.
 results omit it. `total` counts returned documents, not all corpus matches.
 Top-level `took` includes the entire query; `rerank.took` measures the rerank stage.
 Both scores and metadata survive automatic `docsUrl` downloads.
+For a hybrid query with `includeSubqueryScores: true`, each document also has
+`subqueryScores` whether reranking is applied, skipped, or falls back; see
+[Hybrid subquery scores](../README.md#hybrid-subquery-scores).
 
 | Top-level `rerank` field | Required | Meaning |
 | --- | --- | --- |

@@ -95,7 +95,7 @@ function collectionResponse() {
 }
 
 test("pins the public OpenAPI contract revision", () => {
-  assert.equal(DATA_VERSIONING_CONTRACT_REVISION, "a94d851ce9842551dc82a875ad662137b0069884");
+  assert.equal(DATA_VERSIONING_CONTRACT_REVISION, "0feec1bab1c86c4a895f08bc92748a3053d91937");
 });
 
 test("validates nonempty schemas and Java String.isBlank metadata tags", async () => {
